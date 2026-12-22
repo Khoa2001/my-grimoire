@@ -26,9 +26,9 @@ Dated specs and plans are history unless a rule says they are current.
 |---|---|
 | all | `<lint>` |
 | all | `<test>` |
-| runtime UI | manual: `<what the owner looks at>` |
+| runtime UI | `<command the agent runs to see the screen, e.g. a simulator or browser script>`; again after every fix to that screen. `manual: <what the owner looks at>` only when no tool exists |
 
-Never list install, deploy or release commands, or anything that writes outside the repo or a temp dir.
+Never list install, deploy or release commands, or anything that writes outside the repo or a temp dir, as a command: give such a step a `manual:` row instead. A UI script that runs the app on a local simulator or browser to see the screen is allowed.
 
 ## Ripple map
 

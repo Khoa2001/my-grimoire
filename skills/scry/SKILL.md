@@ -34,7 +34,7 @@ No sources file:
    - **Min rounds:** a number in the rules; else write `2 (default, not set by the project)`.
    - **Sources:** every place a rule or fact for this repo lives, ranked. The owner's request and user-global rules rank first; dated specs and plans are history unless the rules say they are current.
    - **Conflict rule** (a paragraph under Sources): what the rules say to do when sources disagree; else "flag to owner, keep the safest reversible choice".
-   - **Checks:** commands the rules name (test, lint, docs checks). An area with no command gets a `manual: <what to look at>` row.
+   - **Checks:** commands the rules name (test, lint, docs checks). A UI area gets the command the agent runs to see the screen (a simulator or browser script) when one exists. An area with no tool at all gets a `manual: <what to look at>` row, as do install, deploy and release steps (see Rules).
    - **Ripple map:** pairs the rules name ("update X with Y"), translation pairs, and files that `git log --name-only` shows changing together often.
    - **Extra angles:** every angle the rules ask reviews to cover that the four built-in reviewers do not (for example edge cases, API and data, other open work). None named: use the template's three.
 2. Save the draft to the session scratchpad. Ask the owner whether to save it into the repo, in the same message as the Step 1 questions. **Never write it into the repo without a yes.** Once saved it is shared project truth and gets committed with the work.
@@ -58,9 +58,9 @@ Best run at the start of the task. If the work is already done, run it now anywa
    Cite a heading or symbol with the line: the work may edit the file and move the line.
 
    `status`:
-   - `ok`: quoted from the source.
+   - `ok`: quoted from the source. The quote is a pointer for reviewers, not proof: they re-open the live source.
    - `inferred`: no source says it; it comes from precedent or judgment. Say from what. The owner can overrule it.
-   - `unverified`: source not reachable. Say why, e.g. "Drive doc needs Chrome".
+   - `unverified`: source not reachable. Say why, e.g. "Drive doc opened in Chrome returned access denied".
    - `conflict`: two sources disagree. Name both. If the owner already settled the case (marked in review-sources, or decided in this session), apply that and note it as settled. Otherwise flag it to the owner and, until the owner decides, follow the conflict rule in review-sources; else keep the safest reversible choice.
 5. Save as `ledger-<task-slug>.md` (slug: 2-5 lowercase words from the task, joined by `-`) in the session scratchpad; with no scratchpad, in a temp dir outside the repo. Never into the repo unless the owner asks.
 6. Unless the calling skill says where open rows go, tell the owner, in one message, the row count and every unsettled `conflict`, `unverified` and `inferred` row that could change the work. Wait for an answer only where it changes the work; for the rest, state the assumption you will use and go on.
@@ -78,6 +78,7 @@ Round: <n>. Changed since last round: <files/lines, or "first round">
 Already rejected findings (do not repeat unless you have new evidence): <list or none>
 Owner decisions and open owner items (do not raise again): <list or none>
 Task rules: <rules from a skill that calls scry, or none>
+Live sources: <how reviewers open each source in review-sources: a browser tab of their own for Drive or web docs, read calls for trackers>
 ```
 
 **Task rules.** A skill that runs scry on its own output (for example a report skill) may set its own sources, checks, follow-up rule, reviewer model and how its per-line verdicts map onto `_output.md` (e.g. a wrong line = `high` finding, a line that cannot be checked = UNREACHABLE). Pass them in `Task rules`; for that task they win over review-sources. Output always stays in the `_output.md` format.
@@ -86,13 +87,15 @@ If review-sources has an **Extra angles** section, also dispatch one reviewer pe
 
 Give them **only** that. Never pass your reasoning, your summary of the work, or "I think X is fine": that anchors them on your reading, which is the thing being checked.
 
+Read-only never means "no live sources": the context block must leave the reviewers free to read every source in review-sources the way it says (a browser tab of their own for Drive or web docs, read calls for trackers). Only Task rules may narrow how, never to nothing.
+
 Reviewers are read-only. They must not edit, commit, push or post.
 
 ## Step 3: verify, fix, check
 
 1. **Verify each finding at its source yourself.** Reviewers are wrong sometimes. Valid → fix. Invalid → add to the rejected list with the reason and the quote that disproves it.
 2. Fix all valid findings.
-3. Run the project's checks from review-sources for the touched areas. Read the output to the end. A failure is a finding. For a plan, nothing is built yet: the checks are read-only tries of what the plan relies on (the route, field, command, file or permission exists and behaves as the plan says).
+3. Run the project's checks from review-sources for the touched areas, again after every fix that touches that area (a UI check included: a fix only covered by tests is not checked on screen). Read the output to the end. A failure is a finding. A check that can run is run; one left unrun goes in the report with the reason, and "no time" is not a reason. For a plan, nothing is built yet: the checks are read-only tries of what the plan relies on (the route, field, command, file or permission exists and behaves as the plan says).
 
 ## Step 4: loop
 
@@ -120,6 +123,6 @@ Never say "no issues" for something not checked. A check that did not run is rep
 
 - No round commits, pushes, posts or sends anything outside the repo. Ask-before rules of the project and the user still hold.
 - The work itself may edit `.claude/review-sources.md` when the task adds a source, check or ripple pair (a project rule may require it). Reviewers never edit it. A finding about it is fixed in Step 3 only when that file is part of the task; otherwise it is suggested at the end and the owner decides.
-- Checks never include install, deploy, release, publish, or any command that writes outside the repo or a temp dir (live config, shared services). Such a step is a `manual` check for the owner.
+- Checks never include install, deploy, release, publish, or any command that writes outside the repo or a temp dir (live config, shared services). Such a step is a `manual` check for the owner. A UI check that only builds and runs the app on a local simulator or browser to see the screen is not one of these: it is a check the agent runs.
 - Reviewers are told they are read-only; nothing else enforces it. Keep their prompts to the files in `reviewers/` plus the context block.
 - Cost: several subagents per round is the point; do not merge them into one reviewer to save tokens.
