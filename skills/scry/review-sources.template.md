@@ -4,7 +4,7 @@ Read by the `scry` skill. Keep it short: where truth lives, how to check, what c
 
 ## Min rounds
 
-2 (default, not set by the project)
+1 (default, not set by the project)
 
 ## Sources (highest rank first)
 

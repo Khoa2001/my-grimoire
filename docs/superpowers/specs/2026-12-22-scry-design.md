@@ -1,7 +1,7 @@
 # scry: review until clean with fresh eyes
 
 **Date:** 2026-12-22
-**Status:** Approved by owner
+**Status:** Approved by owner. Review loop, severity and `ripple` changed by [2026-12-23-scry-fix-check-design.md](2026-12-23-scry-fix-check-design.md)
 
 ## Intent
 
