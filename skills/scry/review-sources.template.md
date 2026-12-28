@@ -6,6 +6,16 @@ Read by the `scry` skill. Keep it short: where truth lives, how to check, what c
 
 1 (default, not set by the project)
 
+## Review size
+
+Optional: leave this section out and every full round has one reviewer per angle, at both gates.
+
+| Size | When | Plan | Result |
+|---|---|---|---|
+| Small | `<e.g. wording, one-place fix>` | none | 1 reviewer, all angles |
+| Normal | everything else | 2 reviewers: `<angles of A>`; `<angles of B>` | same |
+| Risky | `<e.g. API contract, migration, sign-in, release>` | 1 per angle | 1 per angle |
+
 ## Sources (highest rank first)
 
 When two sources disagree: say what the agent does until the owner decides (for example: the higher one wins, or keep the safest reversible choice). Every conflict the owner has not already settled is flagged to the owner either way.
@@ -39,7 +49,7 @@ Never list install, deploy or release commands, or anything that writes outside 
 
 ## Extra angles
 
-One reviewer per line, added to the four built-in ones.
+One angle per line, added to the four built-in ones.
 
 - edge cases: empty, repeated, offline, changed by someone else meanwhile
 - API and data: request and response shapes, field names, null and absent values, error codes
