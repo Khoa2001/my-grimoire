@@ -1,0 +1,52 @@
+---
+name: handoff
+description: Save the state of the current task to a knowledge vault so the next session starts from a short note instead of a long chat, then tell the user to type /clear. Also picks a task up again from its note. Use when the user types /handoff, says "save progress", "wrap up this task", or "continue <task>" from a note, and when a task is done and the next one is a different topic.
+trigger: /handoff
+---
+
+# /handoff
+
+A long session costs more with every turn, because each turn reads the whole chat again. Save what matters in a file, clear, start small.
+
+**Vault:** the folder named in the project's memory or rules (for emsv3-mobile: `~/Projects/dotb/bba-knowledge`). None named: ask where to save, once.
+
+## `/handoff` (save)
+
+1. Check the real state first, do not write from memory: `git status -sb`, `git log --oneline -5`, open PR, running background jobs.
+2. Write `Handoff/<task-slug>.md`. A note for this task exists: read it and update it, never start a second one. At most 60 lines:
+
+   ```
+   ---
+   task: <title>
+   ticket: <id or none>
+   branch: <branch>
+   worktree: <absolute path>
+   state: <in progress | waiting for <who> | done>
+   updated: <yyyy-mm-dd hh:mm>
+   ---
+   ## Goal
+   ## Done (with proof: commit, PR, check result)
+   ## Open (and what each point waits for)
+   ## Decisions (what, who decided, why)
+   ## Files that matter
+   ## Next step (the one first thing to do)
+   ## Do not repeat (what was tried and failed)
+   ```
+
+3. Behaviour of a feature changed: update its page in `Features/`, with the new commit and date. The repo docs stay the source and are updated by the task itself.
+4. Update the task's line in `Handoff/README.md`: `- [[<task-slug>]] - <state>, <next step in a few words>`. Read that file again right before the edit: other sessions write to it too. Task done: remove the line there and add one to `Handoff/shipped.md` instead, with what is still open and for whom; the note itself stays.
+5. A background job still running, or uncommitted work: say so, and say what a clear would lose.
+6. End with: note saved at `<path>`, then "Type `/clear`, then: `/handoff <task-slug>`" (task done: only "Type `/clear`"). Only the user can clear.
+
+## `/handoff <task-slug>` (pick up)
+
+1. Read that note, then the `Features/` pages it names. Nothing else yet.
+2. Check that it is still true: branch, last commit, PR state. The note is older than the code: the code wins.
+3. Say in two or three lines where the task stands and the next step, then go on with it.
+
+## Rules
+
+- No passwords, tokens or personal data in the vault.
+- A saved approval is history, not permission: commit, push, post and send need the user's word again in the new session.
+- This skill never commits, pushes or posts.
+- The vault is for quick lookup. Live sources (repo docs, tickets, specs) win; fix the page when they differ.

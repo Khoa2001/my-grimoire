@@ -1,6 +1,6 @@
 ---
 name: scry
-description: Make work correct against a project's scattered sources without the owner asking for review after review. Builds a requirement ledger from every source before the work, then runs fresh read-only reviewers in parallel (source facts, requirement coverage, consistency, ripple, plus one per extra angle) in one full round. After the fixes, one fresh reviewer checks only the fixes. Stops when no blocker is open, at most 3 rounds without the owner's word. Use when user types /scry, at the plan gate (before asking for plan approval, or before starting when none is needed) and the result gate (before calling work done) of any task, or when told to "review again" / "self-review N times".
+description: Make work correct against a project's scattered sources without the owner asking for review after review. Builds a requirement ledger from every source before the work, then runs fresh read-only reviewers in parallel (source facts, requirement coverage, consistency, ripple, plus one per extra angle; fewer reviewers when the project sizes reviews by risk) in one full round. After the fixes, one fresh reviewer checks only the fixes. Stops when no blocker is open, at most 3 rounds without the owner's word. Use when user types /scry, at the plan gate (before asking for plan approval, or before starting when none is needed) and the result gate (before calling work done) of any task, or when told to "review again" / "self-review N times".
 trigger: /scry
 ---
 
@@ -69,7 +69,9 @@ Best run at the start of the task. If the work is already done, run it now anywa
 
 ## Step 2: the full round (round 1, after the work or on a plan)
 
-Dispatch the four reviewers (`source`, `coverage`, `consistency`, `ripple`) **in parallel, in one message**, as `general-purpose` subagents. Each prompt = the matching file in `reviewers/` + `reviewers/_output.md` + this context block (all paths absolute):
+**Size.** Look for a **Review size** section in review-sources (or in the project rules). It says how many reviewers each gate gets and which angles each one takes. Pick the size from the task, in doubt the larger one, and name it in the report. No such section: one reviewer per angle, at both gates. A gate with no reviewer still runs Step 3.1 (checks).
+
+Dispatch the four angles (`source`, `coverage`, `consistency`, `ripple`) and the extra angles **in parallel, in one message**, as `scry-reviewer` subagents (no such agent type: `general-purpose`). Each prompt = the matching file in `reviewers/` + `reviewers/_output.md` + this context block (all paths absolute). A reviewer with several angles gets all their files, `_output.md` and the context block once, and works through the angles one by one: its `CHECKED` has a line for each angle.
 
 ```
 Gate: <plan | result>
@@ -86,7 +88,7 @@ Live sources: <how reviewers open each source in review-sources: a browser tab o
 
 **Task rules.** A skill that runs scry on its own output (for example a report skill) may set its own sources, checks, follow-up rule, reviewer model and how its per-line verdicts map onto `_output.md` (e.g. a wrong line = `blocker`, a line that cannot be checked = UNREACHABLE). Pass them in `Task rules`; for that task they win over review-sources. Output always stays in the `_output.md` format.
 
-If review-sources has an **Extra angles** section, also dispatch one reviewer per angle, with `reviewers/angle.md` + `reviewers/_output.md` + the context block + `Angle: <the angle's line>`.
+If review-sources has an **Extra angles** section, each angle is reviewed with `reviewers/angle.md` + `reviewers/_output.md` + the context block + `Angle: <the angle's line>`.
 
 Give them **only** that (after a fix pass, also the two fields named in Step 4). Never pass your reasoning, your summary of the work, or "I think X is fine": that anchors them on your reading, which is the thing being checked.
 
@@ -110,7 +112,7 @@ Wait until every reviewer of the round has reported, so nobody reads a file whil
 ## Step 4: check the fixes, then stop
 
 - **A fix check is due** when the last pass fixed a `blocker` (from a reviewer or a check), or when any fix added a fact, id, number or reason. Not due: go to Stop.
-- **Fix check:** one fresh `general-purpose` subagent with `reviewers/fix-check.md` + `reviewers/_output.md` + the context block + `Findings fixed:` + `Fix diff:`. What it finds goes through Step 3 again, and the same rule says whether another fix check is due.
+- **Fix check:** one fresh `scry-reviewer` subagent (else `general-purpose`) with `reviewers/fix-check.md` + `reviewers/_output.md` + the context block + `Findings fixed:` + `Fix diff:`. What it finds goes through Step 3 again, and the same rule says whether another fix check is due.
 - **Full round instead** when a fix changed the approach or added behaviour nobody has reviewed.
 - **Stop** when all of these hold: no `blocker` is open except ones only the owner can clear, the checks pass (or their failure is such an open item), no fix check or full round is due, and the project's minimum is met. `minor` and `follow-up` findings never cause a round by themselves.
 - **Limit: 3 rounds**, full rounds and fix checks counted together, or the project's minimum if that is higher. If a blocker is open, or a fix check or full round is still due, after the last round: fix the clear ones, report them (and any new approach) as "fixed, not re-read", list the rest as open, and ask the owner whether to go on. Each further round is the owner's call.
@@ -120,6 +122,7 @@ Wait until every reviewer of the round has reported, so nobody reads a file whil
 ## Step 5: report
 
 ```
+Size: <size and why, or "one per angle (project sets no size)">
 Review: <n> rounds (<f> full, <c> fix checks), clean  | or: stopped, <x> open for owner  | or: stopped at the limit, <x> open, <y> fixed but not re-read, owner asked
 Round 1 (full): <reviewers ran>; found <n>: <short list>; fixed <n>; rejected <n> (<why>)
 Round 2 (fix check): ...
@@ -136,5 +139,5 @@ Never say "no issues" for something not checked. A check that did not run is rep
 - No round commits, pushes, posts or sends anything outside the repo. Ask-before rules of the project and the user still hold.
 - The work itself may edit `.claude/review-sources.md` when the task adds a source, check or ripple pair (a project rule may require it). Reviewers never edit it. A finding about it is fixed in Step 3 only when that file is part of the task; otherwise it is suggested at the end and the owner decides.
 - Checks never include install, deploy, release, publish, or any command that writes outside the repo or a temp dir (live config, shared services). Such a step is a `manual` check for the owner. A UI check that only builds and runs the app on a local simulator or browser to see the screen is not one of these: it is a check the agent runs.
-- Reviewers are told they are read-only; nothing else enforces it. Keep their prompts to the files in `reviewers/` plus the context block (and, after a fix pass, the two extra fields).
-- Cost: several subagents in a full round is the point; do not merge the reviewers of a full round into one to save tokens. A fix check is one reviewer by design.
+- Reviewers are told they are read-only. The `scry-reviewer` agent type also blocks the edit tools and the separate write tools of Drive and Figma; Bash, Chrome and tools that read and write in one (Plane) are held by the prompt only, and with `general-purpose` everything is. Keep their prompts to the files in `reviewers/` plus the context block (and, after a fix pass, the two extra fields).
+- Cost: several subagents in a full round is the point; do not merge the reviewers of a full round beyond what the project's Review size allows. A fix check is one reviewer by design.
