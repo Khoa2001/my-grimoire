@@ -45,6 +45,8 @@ A long session costs more with every turn, because each turn reads the whole cha
 1. Read that note, then the `Features/` pages it names. Nothing else yet.
 2. Check that it is still true: branch, last commit, PR state. The note is older than the code: the code wins.
 3. Say in two or three lines where the task stands and the next step, then go on with it.
+4. Before planning, read in the main session only the files you will change, in parts when they are long. Send long lookups whose raw text you will not need again (web pages, long specs, other features) to one subagent that returns conclusions with `file:line`. Small lookups: do them yourself.
+5. After the plan is approved, save it to a file, name that file in the note, and suggest `/clear` before coding.
 
 ## Rules
 
