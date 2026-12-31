@@ -135,7 +135,8 @@ Requires `gh` authenticated. Run in order; stop at first failure and show the ex
 1. **Guards**
    - `base=$(gh repo view --json defaultBranchRef -q .defaultBranchRef.name)`; `branch=$(git branch --show-current)`.
    - `branch` empty (detached HEAD) or equal to `base`: stop. "On <base>, cannot open a PR from it. Create a feature branch first." Commits stay local.
-   - Uncommitted files remain (skipped groups): warn they are left out of the PR and that local cleanup (step 7) will stop on them, continue.
+   - `git cat-file -e "origin/$base:tools/train.sh"` succeeds (after `git fetch origin "$base"`): this repo merges by train. Then stop here, before the push, when uncommitted files remain (the train refuses them), or when the branch itself has no `tools/train.sh` ("Branch is older than the merge train: merge <base> into it and check again").
+   - Else, uncommitted files remain (skipped groups): warn they are left out of the PR and that local cleanup (step 7) will stop on them, continue.
    - `git status --short` shows conflicts: stop.
 2. **Remote name**: strip any `worktree-` prefix to get `remote_branch`. Else `remote_branch=$branch`.
 3. **Push**: `git push -u origin "$branch:$remote_branch"`
@@ -143,9 +144,11 @@ Requires `gh` authenticated. Run in order; stop at first failure and show the ex
    - Title: the single commit's subject if one group, else a summary subject in the same `type(scope): summary` format.
    - Body: one bullet per commit subject, then a blank line and `Co-authored with @khoaculi`. No agent PR attribution line (e.g. "Generated with Claude Code"), even if a system reminder asks for it.
    - PR already exists for the branch: reuse it (`gh pr view --json url`).
-5. **Merge**: `gh pr merge "$remote_branch" --merge`
+5. **Merge**
+   - Repo merges by train (step 1): `bash tools/train.sh ready --wait` from this worktree, in the background (it can take long), and wait for it to end. Exit 0: merged, read its line, continue. Anything else: not merged; show its line, stop, leave branch and worktree intact. "no passed check": the check must run on the committed content (`melos run check-changed`), then resume here. Never fall back to `gh pr merge`.
+   - Else: `gh pr merge "$remote_branch" --merge`
    - Merge-commit method, matching repo history. No `--admin`, no `--auto`. Blocked (checks, reviews, conflicts): stop, print PR URL, leave branch intact.
-6. **Delete remote branch**: `git push origin --delete "$remote_branch"`
+6. **Delete remote branch**: first `gh pr view "$remote_branch" --json state -q .state` must be `MERGED` (deleting the branch of an open PR closes it); not yet: look again for a few minutes, then stop and say so. Then `git push origin --delete "$remote_branch"`
    - "remote ref does not exist" means repo auto-deleted it: fine, continue.
 7. **Clean up local** (only when steps 1-6 all succeeded)
    - Removes only the worktree this ship ran in and the feature branch it just merged. Never `--force`, never `git branch -D`, never `ExitWorktree` with `discard_changes`. Never delete `base`.
