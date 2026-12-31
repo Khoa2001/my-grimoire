@@ -15,7 +15,7 @@ A long session costs more with every turn, because each turn reads the whole cha
 ## `/phylactery` (save)
 
 1. Check the real state first, do not write from memory: `git status -sb`, `git log --oneline -5`, open PR, running background jobs.
-2. Write `Handoff/<task-slug>.md`. A note for this task exists: read it and update it, never start a second one. At most 60 lines:
+2. Write `Handoff/<task-slug>.md`. A note for this task exists, there or in `Handoff/archive/`: read it and update it, never start a second one (archived: move it back first, see step 4). At most 60 lines:
 
    ```
    ---
@@ -36,13 +36,17 @@ A long session costs more with every turn, because each turn reads the whole cha
    ```
 
 3. Behaviour of a feature changed: update its page in `Features/`, with the new commit and date. The repo docs stay the source and are updated by the task itself.
-4. Update the task's line in `Handoff/README.md`: `- [[<task-slug>]] - <state>, <next step in a few words>`. Read that file again right before the edit: other sessions write to it too. Task done: remove the line there and add one to `Handoff/shipped.md` instead, with what is still open and for whom; the note itself stays.
+4. Update the task's line in `Handoff/README.md`: `- [[<task-slug>]] - <state>, <next step in a few words>`. Read that file again right before the edit: other sessions write to it too.
+   - **Task done** (state `done`: the work is merged or delivered, and only leftovers remain; a task in progress or waiting for a merge or an answer it needs stays in `Handoff/`): remove the line there and add one to `Handoff/shipped.md` instead, or update the one it has (what, PR, date; history only). Then move the note, and extra files only it uses, to `Handoff/archive/` (create it if missing). Never delete a note or overwrite one there: same name there, merge the two.
+   - **Leftovers** (a review by a native reader, a try on a real device, an answer or API it can do without): one line each in `Handoff/leftovers.md`, under who must act, with the PR or note it comes from. Create the file if missing, look for the line first, delete it when it is done. A leftover that is a piece of work of its own gets its own note and a line in `Handoff/README.md`.
+   - **Work goes on after that:** move the note and its extra files back to `Handoff/` and add its line to `Handoff/README.md` again.
+   - After either move, fix links that spell out the path (vault pages, project memory). `[[<task-slug>]]` links keep working.
 5. A background job still running, or uncommitted work: say so, and say what a clear would lose.
 6. End with: note saved at `<path>`, then "Type `/clear`, then: `/phylactery <task-slug>`" (task done: only "Type `/clear`"). Only the user can clear.
 
 ## `/phylactery <task-slug>` (pick up)
 
-1. Read that note, then the `Features/` pages it names. Nothing else yet.
+1. Read that note (not in `Handoff/`: look in `Handoff/archive/`, and move it back, as in save step 4, only when work on it goes on), then the `Features/` pages it names. Nothing else yet.
 2. Check that it is still true: branch, last commit, PR state. The note is older than the code: the code wins.
 3. Say in two or three lines where the task stands and the next step, then go on with it.
 4. Before planning, read in the main session only the files you will change, in parts when they are long. Send long lookups whose raw text you will not need again (web pages, long specs, other features) to one subagent that returns conclusions with `file:line`. Small lookups: do them yourself.
